@@ -1,1 +1,1 @@
-`packages/toy-react-dom`の説明と実装を行っていきます。
+`packages/toy-react-dom` の説明と実装を行っていきます。
