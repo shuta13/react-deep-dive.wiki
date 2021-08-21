@@ -2,4 +2,4 @@
 
 ---
 
-[[　toy-react-domの説明と実装 ]] へ続く
+[[ toy-react-domの説明と実装 ]] へ続く
