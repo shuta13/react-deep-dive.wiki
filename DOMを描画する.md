@@ -5,3 +5,7 @@
 ## `toy-react-dom`
 
 ## `toy-react-reconciler`
+
+---
+
+[[ カウンターが動くようにする ]] へ続く
