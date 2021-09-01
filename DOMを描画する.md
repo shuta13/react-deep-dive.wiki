@@ -168,11 +168,15 @@ function workLoop(deadline, commitRoot, performUnitOfWork, internals) {
     );
     shouldYield = deadline.timeRemaining() < 1;
   }
-  requestIdleCallback(workLoop);
+  requestIdleCallback((deadline) =>
+    workLoop(deadline, commitRoot, performUnitOfWork, internals)
+  );
 }
 
 export function scheduleCallback(commitRoot, performUnitOfWork, internals) {
-  requestIdleCallback(workLoop);
+  requestIdleCallback((deadline) =>
+    workLoop(deadline, commitRoot, performUnitOfWork, internals)
+  );
 }
 
 ```
@@ -216,9 +220,360 @@ fiber は次に作業を行う要素を簡単に見つけるためのデータ�
 
 ![fiber-tree](https://pomb.us/static/c1105e4f7fc7292d91c78caee258d20d/ac667/fiber2.png)
 
-このツリーを探索は **ある fiber に子(child)や兄弟(sibling)がいない場合、親(parent)に移動** というアルゴリズムに則って進められます。そしてルートとなる fiber に到達すると全ての作業が完了したということになります。ここまでの話を元に reconciler の実装を行ってみましょう。
+このツリーを探索の際、fiber に子も兄弟もいない場合は「おじ」、つまり親の兄弟に移動します(画像の `<a> → <h2>` の移動がそれです)。また親に兄弟がいない(自身のおじがいない)場合は、兄弟のいる親が見つかるまで、もしくはルートに到達するまで親を探索し続けます。そしてルートとなる fiber に到達すると全ての作業が完了したということになります。
 
+ここまでの話を元に reconciler の実装を行ってみましょう。
 
+まずは `ToyReactDOM.render` で行っていた処理を `createDom` という別の関数に移します。`packages/toy-react-dom/src/client/ToyReactDOMLegacy.js` の `render` 関数の中身を `packages/toy-react-reconciler/src/ToyReactReconciler.js` の `createDom` 関数に移しましょう。
+
+`packages/toy-react-dom/src/client/ToyReactDOMLegacy.js`
+
+```js
+'use strict';
+
+const internals = {
+  nextUnitOfWork: null,
+  currentRoot: null,
+  wipRoot: null,
+  deletions: null,
+  wipFiber: null,
+  hookIndex: null,
+};
+
+function isProperty(key) {
+  return key !== 'children';
+}
+
+export function render(element, container) {
+  // TODO: set next unit of work
+}
+
+export function useStateImpl(initial) {}
+
+```
+
+`packages/toy-react-reconciler/src/ToyReactReconciler.js`
+
+```js
+'use strict';
+
+function isEvent(key) {}
+function isStyle(key) {}
+function isProperty(key) {
+  return key !== 'children';
+}
+function isNew(prev, next) {}
+function isGone(prev, next) {}
+
+export function updateDom(dom, prevProps, nextProps) {}
+
+export function createDom(fiber) {
+  const dom =
+    fiber.type === 'TEXT_ELEMENT'
+      ? document.createTextNode('')
+      : document.createElement(fiber.type);
+
+  Object.keys(fiber.props)
+    .filter(isProperty)
+    .forEach((name) => {
+      dom[name] = fiber.props[name];
+    });
+
+  return dom;
+}
+
+```
+
+次に `render` で fiber ツリーのルートを作成するようにしましょう。
+
+`packages/toy-react-dom/src/client/ToyReactDOMLegacy.js`
+
+```js
+'use strict';
+
+const internals = {
+  nextUnitOfWork: null,
+  currentRoot: null,
+  wipRoot: null,
+  deletions: null,
+  wipFiber: null,
+  hookIndex: null,
+};
+
+export function render(element, container) {
+  internals.nextUnitOfWork = {
+    dom: container,
+    props: {
+      children: [element],
+    },
+  };
+}
+
+export function useStateImpl(initial) {}
+
+```
+
+作成したルートは `internals` オブジェクトの `nextUnitOfWork` に代入しておきます。これを先程の `toy-scheduler` の実装で行っていたように `performUnitOfWork` の結果で更新することで fiber ツリーの探索・それぞれの処理を進めていきます。
+
+では `performUnitOfWork` 関数を実装しましょう。また `ToyScheduler.scheduleCallback` を呼び出すような処理も追加します。
+
+`packages/toy-react-reconciler/src/ToyReactFiberWorkLoop.js`　を開き、`performUnitOfWork` に以下の順で処理を追加してください。
+
+まずは `fiber.com` プロパティから DOM ノードを追跡します。
+
+```js
+'use strict';
+
+import { createDom } from './ToyReactFiberReconciler';
+
+function performUnitOfWork(fiber, internals) {
+  if (!fiber.dom) {
+    fiber.dom = createDom();
+  }
+
+  if (fiber.parent) {
+    fiber.parent.dom.appendChild(fiber.dom);
+  }
+}
+
+// ~~~
+
+```
+
+次に、子要素ごとに新たな fiber を作成するようにします。
+
+```js
+'use strict';
+
+import { createDom } from './ToyReactFiberReconciler';
+
+function performUnitOfWork(fiber, internals) {
+  if (!fiber.dom) {
+    fiber.dom = createDom();
+  }
+
+  if (fiber.parent) {
+    fiber.parent.dom.appendChild(fiber.dom);
+  }
+
+  const elements = fiber.props.children;
+  let index = 0;
+  let prevSibling = null;
+
+  while (index < elements.length) {
+    const element = elements[index];
+
+    const newFiber = {
+      type: element.type,
+      props: element.props,
+      parent: fiber,
+      dom: null,
+    };
+  }
+}
+
+// ~~~
+
+```
+
+そして、最初の子要素であるかどうかに応じて、子または兄弟として設定する fiber をツリーに追加します。
+
+```js
+'use strict';
+
+import { createDom } from './ToyReactFiberReconciler';
+
+function performUnitOfWork(fiber, internals) {
+  if (!fiber.dom) {
+    fiber.dom = createDom();
+  }
+
+  if (fiber.parent) {
+    fiber.parent.dom.appendChild(fiber.dom);
+  }
+
+  const elements = fiber.props.children;
+  let index = 0;
+  let prevSibling = null;
+
+  while (index < elements.length) {
+    const element = elements[index];
+
+    const newFiber = {
+      type: element.type,
+      props: element.props,
+      parent: fiber,
+      dom: null,
+    };
+
+    if (index === 0) {
+      fiber.child = newFiber;
+    } else {
+      prevSibling.sibling = newFiber;
+    }
+
+    prevSibling = newFiber;
+    index++;
+  }
+}
+
+// ~~~
+
+```
+
+最後に次の作業単位を探索するような処理を追加します。はじめに子要素、兄弟、おじという順で調べていきます(はじめの fiber の説明で話した「おじ」を探し続けるアルゴリズムです！)。
+
+```js
+'use strict';
+
+import { createDom } from './ToyReactFiberReconciler';
+
+function performUnitOfWork(fiber, internals) {
+  if (!fiber.dom) {
+    fiber.dom = createDom();
+  }
+
+  if (fiber.parent) {
+    fiber.parent.dom.appendChild(fiber.dom);
+  }
+
+  const elements = fiber.props.children;
+  let index = 0;
+  let prevSibling = null;
+
+  while (index < elements.length) {
+    const element = elements[index];
+
+    const newFiber = {
+      type: element.type,
+      props: element.props,
+      parent: fiber,
+      dom: null,
+    };
+
+    if (index === 0) {
+      fiber.child = newFiber;
+    } else {
+      prevSibling.sibling = newFiber;
+    }
+
+    prevSibling = newFiber;
+    index++;
+  }
+
+  if (fiber.child) {
+    return fiber.child;
+  }
+  let nextFiber = fiber;
+  while (nextFiber) {
+    if (nextFiber.sibling) {
+      return nextFiber.sibling;
+    }
+    nextFiber = nextFiber.parent;
+  }
+}
+
+// ~~~
+
+```
+
+`packages/toy-react-reconciler/src/ToyReactFiberWorkLoop.js`　の完成形は以下のとおりです(スケジューラーを呼び出すための `flushSync` 関数も実装しましょう)。
+
+```js
+'use strict';
+
+import { scheduleCallback } from './ToyScheduler';
+import { createDom } from './ToyReactFiberReconciler';
+
+function performUnitOfWork(fiber, internals) {
+  if (!fiber.dom) {
+    fiber.dom = createDom();
+  }
+
+  if (fiber.parent) {
+    fiber.parent.dom.appendChild(fiber.dom);
+  }
+
+  const elements = fiber.props.children;
+  let index = 0;
+  let prevSibling = null;
+
+  while (index < elements.length) {
+    const element = elements[index];
+
+    const newFiber = {
+      type: element.type,
+      props: element.props,
+      parent: fiber,
+      dom: null,
+    };
+
+    if (index === 0) {
+      fiber.child = newFiber;
+    } else {
+      prevSibling.sibling = newFiber;
+    }
+
+    prevSibling = newFiber;
+    index++;
+  }
+
+  if (fiber.child) {
+    return fiber.child;
+  }
+  let nextFiber = fiber;
+  while (nextFiber) {
+    if (nextFiber.sibling) {
+      return nextFiber.sibling;
+    }
+    nextFiber = nextFiber.parent;
+  }
+}
+
+function commitRoot(internals) {}
+
+export function flushSync(fn, internals) {
+  scheduleCallback(commitRoot, performUnitOfWork, internals);
+}
+
+```
+
+あとは `render` で `flushSync` を呼び出すように変更しておきます。
+
+`packages/toy-react-dom/src/client/ToyReactDOMLegacy.js`
+
+```js
+'use strict';
+
+import { flushSync } from 'toy-react-reconciler/src/ToyReactFiberWorkLoop';
+
+const internals = {
+  nextUnitOfWork: null,
+  currentRoot: null,
+  wipRoot: null,
+  deletions: null,
+  wipFiber: null,
+  hookIndex: null,
+};
+
+export function render(element, container) {
+  internals.nextUnitOfWork = {
+    dom: container,
+    props: {
+      children: [element],
+    },
+  };
+
+  flushSync(internals);
+}
+
+export function useStateImpl(initial) {}
+
+```
+
+念の為ビルドを行ってサーバーを立ち上げ、「This is ToyReact!」がちゃんと表示されているか確認してみましょう。
+
+ここまでで一旦前半終了です！引き続いて DOM の更新や削除が出来るようにしてカウンターが動く状態にしていきます。
 
 ---
 
