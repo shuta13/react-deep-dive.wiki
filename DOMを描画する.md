@@ -61,7 +61,7 @@ export function createElement(type, config, ...children) {
 
 ## `toy-react-dom`
 
-次に `ToyReactDOM.render` を実装していきます。 `render` 関数は `createElement` で生成したオブジェクトを元に DOM ノードの作成や更新、削除を行います。
+次に `ToyReactDOM.render` を実装していきます。 `render` 関数は `createElement` で生成したオブジェクトを元に DOM ノードの作成や更新、削除を行います。本当は `render` は3つ目の引数として callback を受け取れるのですが、今回は実装を省略します(気になった方は https://github.com/facebook/react/blob/main/packages/react-dom/src/client/ReactDOMLegacy.js#L267 から処理を追ってみましょう)。
 
 まずは DOM ノードを作成出来るように `packages/toy-react-dom/src/client/ToyReactDOMLegacy.js` を変更してみましょう。`createElement` は `type` と `props` のオブジェクトを返すので、`type` を使って DOM ノードの作成します。
 
@@ -142,15 +142,48 @@ ToyReactDOM.render(<h1>This is ToyReact!</h1>, document.getElementById('root'));
 
 > ※※ 何度もビルドするのは煩わしいので、ターミナルをもう１つ開いて `yarn dev -w` をしておくと保存するごとにビルドが走るようになって良いです。
 
-## `toy-react-reconciler`
-
 DOM が描画出来たから一安心といきたいところですが、実はこの実装には大きな問題点があります。
 
 気づいている方もいらっしゃると思いますが、`render` は自身を何度も呼び出す再帰関数です。もしネストの深い JSX を描画することになるとどうなるでしょうか...1度 `render` を呼び出してしまうと他の処理を長時間ブロックしてしまう可能性があります。
 
 またユーザーの操作(入力など)の処理やアニメーションをスムーズに動かす処理を行うにも、このままでは DOM の描画が完了するまで待機する必要があります(即座に反映されないということです)。
 
-ということでこの描画の処理をいくつかの単位に分けて、単位ごとに終了する度に他に実行する必要のある処理があれば描画を中断するように改良していきます。
+ということでこの描画の処理をいくつかの単位に分けて、それぞれ終了する度に他に実行する必要のある処理があれば描画を中断するように改良していきます。
+
+## `toy-scheduler`
+
+DOM の描画を制御するためのスケジューラーを実装していきます。React 本体ではフルスクラッチで実装されていますが、今回は簡単のために [window.requestIdleCallback](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback) を利用して進めていきます。
+
+`packages/toy-scheduler/src/forks/ToyScheduler.js` を開きましょう。`workLoop` 関数と `scheduleCallback` 関数がありますね。以下のように実装を追加してみましょう。
+
+```js
+'use strict';
+
+function workLoop(deadline, commitRoot, performUnitOfWork, internals) {
+  let shouldYield = false;
+  while (internals.nextUnitOfWork && !shouldYield) {
+    internals.nextUnitOfWork = performUnitOfWork(
+      internals.nextUnitOfWork,
+      internals
+    );
+    shouldYield = deadline.timeRemaining() < 1;
+  }
+  requestIdleCallback(workLoop);
+}
+
+export function scheduleCallback(commitRoot, performUnitOfWork, internals) {
+  requestIdleCallback(workLoop);
+}
+
+```
+
+`requestIdleCallback` は渡した callback の引数として [IdleDeadline](https://developer.mozilla.org/en-US/docs/Web/API/IdleDeadline) を受け取ることが出来ます。これの `timeRemaining` 関数の返す値が `1 ms` 未満になるまで、つまりメインスレッドが何も処理を行っていない状態(=アイドル状態)のとき、先程の描画の処理を繰り返すようなコードになっています。`workLoop` は `scheduleCallback` を介して呼び出されます。後で `scheduleCallback` を呼び出す処理は追加します。
+
+では一旦スケジューラーは置いておいて次は処理の作業を単位ごとに分け、実行するための関数を作成していきます。
+
+この単位を作成するにはファイバーというデータ構造を利用します。React のファイバーとは更新処理に優先度をつけられるようにするために設定された作業単位を指しています([参考](https://blog.ag-grid.com/inside-fiber-an-in-depth-overview-of-the-new-reconciliation-algorithm-in-react/#from-react-elements-to-fiber-nodes))
+
+
 
 ---
 
