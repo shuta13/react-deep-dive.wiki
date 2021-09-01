@@ -327,6 +327,7 @@ export function useStateImpl(initial) {}
 import { createDom } from './ToyReactFiberReconciler';
 
 function performUnitOfWork(fiber, internals) {
+  // add
   if (!fiber.dom) {
     fiber.dom = createDom();
   }
@@ -356,6 +357,7 @@ function performUnitOfWork(fiber, internals) {
     fiber.parent.dom.appendChild(fiber.dom);
   }
 
+  // add
   const elements = fiber.props.children;
   let index = 0;
   let prevSibling = null;
@@ -406,6 +408,7 @@ function performUnitOfWork(fiber, internals) {
       dom: null,
     };
 
+    // add
     if (index === 0) {
       fiber.child = newFiber;
     } else {
@@ -461,6 +464,7 @@ function performUnitOfWork(fiber, internals) {
     index++;
   }
 
+  // add
   if (fiber.child) {
     return fiber.child;
   }
