@@ -61,7 +61,7 @@ export function createElement(type, config, ...children) {
 
 ## `toy-react-dom`
 
-次に `ToyReactDOM.render` を実装していきます。 `render` 関数は `createElement` で生成したオブジェクトを元に DOM ノードの作成や更新、削除を行います。本当は `render` は3つ目の引数として callback を受け取れるのですが、今回は実装を省略します(気になった方は https://github.com/facebook/react/blob/main/packages/react-dom/src/client/ReactDOMLegacy.js#L267 から処理を追ってみましょう)。
+次に `ToyReactDOM.render` を実装していきます。 `render` 関数は `createElement` で生成したオブジェクトを元に DOM ノードの作成や更新、削除を行います。本当は `render` は3つ目の引数として callback を受け取れるのですが、今回は実装を省略します(気になった方は https://github.com/facebook/react/blob/54e88ed12c931fa717738849ba5656cc1cf3527a/packages/react-dom/src/client/ReactDOMLegacy.js#L267 から処理を追ってみましょう)。
 
 まずは DOM ノードを作成出来るように `packages/toy-react-dom/src/client/ToyReactDOMLegacy.js` を変更してみましょう。`createElement` は `type` と `props` のオブジェクトを返すので、`type` を使って DOM ノードの作成します。
 
