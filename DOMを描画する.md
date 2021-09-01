@@ -1,6 +1,6 @@
 まずはじめに DOM を描画出来るようにテンプレートを拡張していきましょう。
 
-## `toy-react`
+## `ToyReact.createElement` の実装
 
 まずは `ToyReact.createElement` を実装します。 `createElement` 関数は以下のように受け取った引数に応じてオブジェクトを作成する関数です。
 
@@ -59,7 +59,7 @@ export function createElement(type, config, ...children) {
 
 本来の React では `children` が何もない場合や文字列だった場合、空の配列を作成や別のオブジェクトを生成するような処理は行われませんが、簡単のために今回はこういった形で進めていきます。
 
-## `toy-react-dom`
+## `ToyReactDOM.render` の実装
 
 次に `ToyReactDOM.render` を実装していきます。 `render` 関数は `createElement` で生成したオブジェクトを元に DOM ノードの作成や更新、削除を行います。本当は `render` は3つ目の引数として callback を受け取れるのですが、今回は実装を省略します(気になった方は https://github.com/facebook/react/blob/54e88ed12c931fa717738849ba5656cc1cf3527a/packages/react-dom/src/client/ReactDOMLegacy.js#L267 から処理を追ってみましょう)。
 
@@ -150,7 +150,7 @@ DOM が描画出来たから一安心といきたいところですが、実は�
 
 ということでこの描画の処理をいくつかの単位に分けて、それぞれ終了する度に他に実行する必要のある処理があれば描画を中断するように改良していきます。
 
-## `toy-scheduler`
+## `ToyScheduler` の実装
 
 DOM の描画を制御するためのスケジューラーを実装していきます。React 本体ではフルスクラッチで実装されていますが、今回は簡単のために [window.requestIdleCallback](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback) を利用して進めていきます。
 
@@ -191,7 +191,7 @@ export function scheduleCallback(commitRoot, performUnitOfWork, internals) {
 
 では fiber がどのような構造になっているのかを知りつつ実装を行っていきましょう。
 
-## `toy-react-reconciler`
+## Fiber
 
 ここから fiber を用いた reconciler の実装が始まります。まず fiber について例を交えて説明していきます。
 
