@@ -575,6 +575,8 @@ export function useStateImpl(initial) {}
 
 ここまでで一旦前半終了です！引き続いて DOM の更新や削除が出来るようにしてカウンターが動く状態にしていきます。
 
+なおここまでの実装はこちらのブランチに用意してあるので、エラーなどで困っている場合は参考にしてください: https://github.com/shuta13/react-deep-dive/tree/feat/render-dom
+
 ---
 
 [[ カウンターが動くようにする ]] へ続く
