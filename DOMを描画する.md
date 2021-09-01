@@ -319,7 +319,7 @@ export function useStateImpl(initial) {}
 
 `packages/toy-react-reconciler/src/ToyReactFiberWorkLoop.js`　を開き、`performUnitOfWork` に以下の順で処理を追加してください。
 
-まずは `fiber.com` プロパティから DOM ノードを追跡します。
+まずは `fiber.dom` プロパティから DOM ノードを追跡します。
 
 ```js
 'use strict';
