@@ -181,7 +181,42 @@ export function scheduleCallback(commitRoot, performUnitOfWork, internals) {
 
 では一旦スケジューラーは置いておいて次は処理の作業を単位ごとに分け、実行するための関数を作成していきます。
 
-この単位を作成するにはファイバーというデータ構造を利用します。React のファイバーとは更新処理に優先度をつけられるようにするために設定された作業単位を指しています([参考](https://blog.ag-grid.com/inside-fiber-an-in-depth-overview-of-the-new-reconciliation-algorithm-in-react/#from-react-elements-to-fiber-nodes))
+この単位を作成するには fiber というデータ構造を利用します。React の fiber とは更新処理に優先度をつけられるようにするために設定された作業単位を指しています([参考](https://blog.ag-grid.com/inside-fiber-an-in-depth-overview-of-the-new-reconciliation-algorithm-in-react/#from-react-elements-to-fiber-nodes))
+
+それぞれの React 要素ごとに 1 つの fiber が割り当てられており、それが作業単位になります。
+
+では fiber がどのような構造になっているのかを知りつつ実装を行っていきましょう。
+
+## `toy-react-reconciler`
+
+ここから fiber を用いた reconciler の実装が始まります。まず fiber について例を交えて説明していきます。
+
+以下のような React 要素のツリーを `render` で描画するとしましょう。
+
+```js
+ToyReact.render(
+  <div>
+    <h1>
+      <p />
+      <a />
+    </h1>
+    <h2 />
+  </div>,
+  container
+)
+```
+
+`render` ははじめにルートとなる fiber を `container` から作成します。次に `<div>...` について以下3つのことを行いながら fiber を作成・作業をします。
+
+1. 要素を DOM に追加
+2. 子要素のための fiber を作成
+3. 次の作業単位を選択
+
+fiber は次に作業を行う要素を簡単に見つけるためのデータ構造であると言えます。そのため、それぞれの fiber は最初の子、次の兄弟、親へのリンクを持っています。文字だけだとよくわからないですね、私もそう思います。didact の解説記事では以下のような画像が示されています([参考](https://pomb.us/build-your-own-react/))。
+
+![fiber-tree](https://pomb.us/static/c1105e4f7fc7292d91c78caee258d20d/ac667/fiber2.png)
+
+このツリーを探索は **ある fiber に子(child)や兄弟(sibling)がいない場合、親(parent)に移動** というアルゴリズムに則って進められます。そしてルートとなる fiber に到達すると全ての作業が完了したということになります。ここまでの話を元に reconciler の実装を行ってみましょう。
 
 
 
