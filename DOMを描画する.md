@@ -152,7 +152,7 @@ DOM が描画出来たから一安心といきたいところですが、実は�
 
 ということでこの描画の処理をいくつかの単位に分けて、それぞれ終了する度に他に実行する必要のある処理があれば描画を中断するように改良していきます。これは完全ではありませんが [Concurrent Mode](https://reactjs.org/docs/concurrent-mode-intro.html) の実装の一部のようなものとなります。
 
-DOM の描画を制御するためのスケジューラーを実装していきます。React 本体ではフルスクラッチで実装されていますが、今回は簡単のために [window.requestIdleCallback](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback) を利用して進めていきます。
+DOM の描画を制御するためのスケジューラーを実装していきます。[React 本体ではフルスクラッチで実装されています](https://github.com/facebook/react/blob/main/packages/scheduler/src/forks/Scheduler.js)が、今回は簡単のために [window.requestIdleCallback](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback) を利用して進めていきます。
 
 `packages/toy-scheduler/src/forks/ToyScheduler.js` を開きましょう。`workLoop` 関数と `scheduleCallback` 関数がありますね。以下のように実装を追加してみましょう。
 
