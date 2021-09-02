@@ -583,4 +583,4 @@ export function useStateImpl(initial) {}
 
 ---
 
-[[ カウンターが動くようにする ]] へ続く
+[[ 差分検知処理を実装する ]] へ続く
