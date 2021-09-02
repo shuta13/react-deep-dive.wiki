@@ -193,7 +193,7 @@ export function scheduleCallback(commitRoot, performUnitOfWork, internals) {
 
 ## Fiber
 
-ここから fiber を用いた reconciler の実装が始まります。まず fiber について例を交えて説明していきます。
+ここから fiber の実装が始まります。まず fiber について例を交えて説明していきます。
 
 以下のような React 要素のツリーを `render` で描画するとしましょう。
 
@@ -222,7 +222,7 @@ fiber は次に作業を行う要素を簡単に見つけるためのデータ�
 
 このツリーを探索の際、fiber に子も兄弟もいない場合は「おじ」、つまり親の兄弟に移動します(画像の `<a> → <h2>` の移動がそれです)。また親に兄弟がいない(自身のおじがいない)場合は、兄弟のいる親が見つかるまで、もしくはルートに到達するまで親を探索し続けます。そしてルートとなる fiber に到達すると全ての作業が完了したということになります。
 
-ここまでの話を元に reconciler の実装を行ってみましょう。
+ここまでの話を元に実装を行ってみましょう。
 
 まずは `ToyReactDOM.render` で行っていた処理を `createDom` という別の関数に移します。`packages/toy-react-dom/src/client/ToyReactDOMLegacy.js` の `render` 関数の中身を `packages/toy-react-reconciler/src/ToyReactReconciler.js` の `createDom` 関数に移しましょう。
 
