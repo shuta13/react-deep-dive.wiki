@@ -583,4 +583,4 @@ export function useStateImpl(initial) {}
 
 ---
 
-[[ 差分検知処理を実装する ]] へ続く
+[[ 差分検出処理を実装する ]] へ続く
