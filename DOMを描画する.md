@@ -581,6 +581,8 @@ export function useStateImpl(initial) {}
 
 なおここまでの実装はこちらのブランチに用意してあるので、エラーなどで困っている場合は参考にしてください: https://github.com/shuta13/react-deep-dive/tree/feat/render-dom
 
+`yarn create toy-react-app render-dom <my-app>` で手元にダウンロード出来ます。
+
 ---
 
 [[ 差分検出処理を実装する ]] へ続く
