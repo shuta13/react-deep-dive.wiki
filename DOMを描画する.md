@@ -536,7 +536,7 @@ function performUnitOfWork(fiber, internals) {
 
 function commitRoot(internals) {}
 
-export function flushSync(fn, internals) {
+export function flushSync(internals) {
   scheduleCallback(commitRoot, performUnitOfWork, internals);
 }
 
