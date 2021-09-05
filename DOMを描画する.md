@@ -491,7 +491,7 @@ import { createDom } from './ToyReactFiberReconciler';
 
 function performUnitOfWork(fiber, internals) {
   if (!fiber.dom) {
-    fiber.dom = createDom();
+    fiber.dom = createDom(fiber);
   }
 
   if (fiber.parent) {
